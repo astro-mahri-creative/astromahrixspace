@@ -45,4 +45,4 @@ Secrets never go in this repo: no `.env` files, passwords, app keys, or anything
 
 ## Archive
 
-`archive/website-mvp/` holds the earlier astromahri.space website build (React, MongoDB, Netlify), retired in favor of the current direction. The same state is tagged `website-mvp-archive`.
+The earlier astromahri.space website build (React, MongoDB, Netlify) is retired. Its code lives on the `website-mvp-archive` branch, and a zip copy is saved outside the repo.
