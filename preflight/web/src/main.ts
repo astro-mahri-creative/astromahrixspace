@@ -86,11 +86,11 @@ function renderSignIn(oauth: BrowserOAuthClient, message = '') {
   })
 }
 
-function sessionBar(handle: string, isPilot: boolean): string {
+function sessionBar(handle: string, label: string): string {
   return `
     <section class="card bar">
       <div>
-        <span class="badge">${isPilot ? 'Cockpit' : 'Cleared listener'}</span>
+        <span class="badge">${esc(label)}</span>
         <span class="muted">&nbsp; @${esc(handle)}</span>
       </div>
       <button id="signout" class="ghost small">Sign out</button>
@@ -294,7 +294,7 @@ function wireAirlock(preflight: Preflight) {
 
 function renderPilot(preflight: Preflight, handle: string) {
   app.innerHTML = `
-    ${sessionBar(handle, true)}
+    ${sessionBar(handle, 'Cockpit')}
     <section class="card">
       <h2><span class="spark">✦</span> Load a Track</h2>
       <form id="upload-form" onsubmit="return false">
@@ -342,21 +342,34 @@ function renderPilot(preflight: Preflight, handle: string) {
 // ---------- Listener view ----------
 
 async function renderListener(preflight: Preflight, handle: string) {
+  app.innerHTML = `<section class="card center">Checking clearance…</section>`
+
+  let accessError: unknown
+  try {
+    await preflight.tracks()
+  } catch (err) {
+    accessError = err
+    console.error('Preflight access check failed', err)
+  }
+
+  const cleared = !accessError
   app.innerHTML = `
-    ${sessionBar(handle, false)}
+    ${sessionBar(handle, cleared ? 'Cleared listener' : 'Awaiting clearance')}
     <section class="card">
       <h2><span class="spark">✦</span> On the Launch Pad</h2>
       <div id="tracks"></div>
     </section>`
   const tracks = document.getElementById('tracks')!
-  try {
-    await preflight.tracks()
+
+  if (cleared) {
     await renderTracks(preflight, tracks, false)
-  } catch {
-    tracks.innerHTML = `
-      <p>You're signed in, but you haven't been cleared through the airlock yet.</p>
-      <p class="muted">Once you're cleared, refresh this page.</p>`
+    return
   }
+
+  tracks.innerHTML = `
+    <p>You're signed in, but Preflight couldn't open the room for you yet.</p>
+    <p class="muted">If you were just cleared, sign out and sign back in. Otherwise, ask Astro to clear you through the airlock.</p>
+    <p class="muted" style="margin-top:12px">Details: <code>${esc(errorText(accessError))}</code></p>`
 }
 
 // ---------- Start ----------
@@ -390,7 +403,7 @@ async function start() {
     if (isPilot) renderPilot(preflight, handle)
     else await renderListener(preflight, handle)
   } catch (err) {
-    app.innerHTML = `${sessionBar(handle, isPilot)}<section class="card"><p class="status bad">${esc(errorText(err))}</p></section>`
+    app.innerHTML = `${sessionBar(handle, isPilot ? 'Cockpit' : 'Listener')}<section class="card"><p class="status bad">${esc(errorText(err))}</p></section>`
   }
 
   document.getElementById('signout')?.addEventListener('click', async () => {
