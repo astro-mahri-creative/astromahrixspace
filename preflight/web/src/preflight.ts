@@ -9,11 +9,77 @@ import {
   memberspace,
 } from '@atproto/lex-space'
 import * as lex from '../../src/lexicons/space.js'
-import { HANDLE_RESOLVER, PILOT_HANDLE, PILOT_PDS } from './config.js'
+import { HANDLE_RESOLVER, PILOT_HANDLE, PILOT_PDS, RPC, SERVICE_DID } from './config.js'
 
 export const preflightType = lex.astromahri.preflight.main
 export const track = lex.astromahri.preflight.track
 export const comment = lex.astromahri.preflight.comment
+export const plusOne = lex.astromahri.preflight.plusOne
+
+// Identifies a track or comment by whose repo it is in, its collection, and its key.
+export type Subject = { repo: string; collection: string; rkey: string }
+
+export type PlusOne = {
+  author: string
+  rkey: string
+  subject: Subject
+}
+
+export function subjectKey(s: Subject): string {
+  return `${s.repo}/${s.collection}/${s.rkey}`
+}
+
+export type ClearanceRequest = {
+  did: string
+  message: string
+  createdAt: string
+}
+
+// ---------- Request service (clearance requests) ----------
+
+// Asks the viewer's own PDS for a short-lived token proving who they are,
+// addressed to the Preflight request service and one specific method.
+async function serviceToken(client: Client, lxm: string): Promise<string> {
+  const params = new URLSearchParams({ aud: SERVICE_DID, lxm })
+  const res = await client.agent.fetchHandler(`/xrpc/com.atproto.server.getServiceAuth?${params}`, {
+    method: 'GET',
+  })
+  const body = (await res.json().catch(() => ({}))) as { token?: string; message?: string; error?: string }
+  if (!res.ok || !body.token) {
+    throw new Error(body.message || body.error || `Your host would not confirm your identity (${res.status})`)
+  }
+  return body.token
+}
+
+async function callService<T>(client: Client, lxm: string, method: 'GET' | 'POST', body?: unknown): Promise<T> {
+  const token = await serviceToken(client, lxm)
+  const res = await fetch(`/xrpc/${lxm}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  return data
+}
+
+export function requestClearance(client: Client, message: string) {
+  return callService<{ status: string; alreadyPending: boolean }>(client, RPC.requestClearance, 'POST', {
+    message,
+  })
+}
+
+export async function listRequests(client: Client): Promise<ClearanceRequest[]> {
+  const data = await callService<{ requests: ClearanceRequest[] }>(client, RPC.listRequests, 'GET')
+  return data.requests
+}
+
+export function resolveRequest(client: Client, did: string, action: 'approve' | 'dismiss') {
+  return callService<{ status: string }>(client, RPC.resolveRequest, 'POST', { did, action })
+}
 
 export type Comment = {
   author: string
@@ -162,30 +228,50 @@ export class Preflight {
     )
   }
 
-  // Gathers comments from every member's repo in the space. Each comment stays
-  // stored with whoever wrote it; this only reads them into one view.
-  async comments(): Promise<Comment[]> {
-    const found: Comment[] = []
+  // Gathers comments and +1s from every member's repo in the space, in one pass.
+  // Each record stays stored with whoever wrote it; this only reads them into one view.
+  async activity(): Promise<{ comments: Comment[]; plusOnes: PlusOne[] }> {
+    const comments: Comment[] = []
+    const plusOnes: PlusOne[] = []
     for await (const item of this.space.allRecords()) {
-      if (!item.valid || item.collection !== comment.$type) continue
-      const value = item.record as {
-        track: string
-        trackVersion?: string
-        positionMs: number
-        text: string
-        createdAt: string
+      if (!item.valid) continue
+      if (item.collection === comment.$type) {
+        const value = item.record as {
+          track: string
+          trackVersion?: string
+          positionMs: number
+          text: string
+          createdAt: string
+        }
+        comments.push({
+          author: item.repo,
+          rkey: item.rkey,
+          track: value.track,
+          trackVersion: value.trackVersion,
+          positionMs: value.positionMs,
+          text: value.text,
+          createdAt: value.createdAt,
+        })
+      } else if (item.collection === plusOne.$type) {
+        const value = item.record as { subject: Subject }
+        plusOnes.push({ author: item.repo, rkey: item.rkey, subject: value.subject })
       }
-      found.push({
-        author: item.repo,
-        rkey: item.rkey,
-        track: value.track,
-        trackVersion: value.trackVersion,
-        positionMs: value.positionMs,
-        text: value.text,
-        createdAt: value.createdAt,
-      })
     }
-    return found.sort((a, b) => a.positionMs - b.positionMs)
+    comments.sort((a, b) => a.positionMs - b.positionMs)
+    return { comments, plusOnes }
+  }
+
+  async addPlusOne(subject: Subject): Promise<void> {
+    await this.space.create(
+      plusOne.$build({
+        subject: subject as never,
+        createdAt: currentDatetimeString(),
+      }),
+    )
+  }
+
+  async removePlusOne(rkey: string): Promise<void> {
+    await this.space.delete(plusOne.$type, { rkey })
   }
 
   // Writes a comment into the viewer's own repo, inside the space.

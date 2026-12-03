@@ -3,6 +3,7 @@
  */
 
 export * as comment from "./preflight/comment.js";
+export * as plusOne from "./preflight/plusOne.js";
 export * as track from "./preflight/track.js";
 export * from "./preflight.defs.js";
 export { main as default } from "./preflight.defs.js";

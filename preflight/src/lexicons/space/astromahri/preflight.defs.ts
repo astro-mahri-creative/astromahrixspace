@@ -5,6 +5,7 @@
 import { l } from "@atproto/lex";
 import * as PreflightTrack from "./preflight/track.defs.js";
 import * as PreflightComment from "./preflight/comment.defs.js";
+import * as PreflightPlusOne from "./preflight/plusOne.defs.js";
 
 const $nsid = "space.astromahri.preflight";
 
@@ -13,7 +14,7 @@ type $nsid = typeof $nsid;
 export { $nsid };
 
 /** A private listening room for works in progress. Only members cleared through the airlock can listen and leave timestamped comments. */
-const main = /*#__PURE__*/ l.space("literal:self", $nsid, [/*#__PURE__*/ l.typedRef(() => PreflightTrack.main),/*#__PURE__*/ l.typedRef(() => PreflightComment.main)]);
+const main = /*#__PURE__*/ l.space("literal:self", $nsid, [/*#__PURE__*/ l.typedRef(() => PreflightTrack.main),/*#__PURE__*/ l.typedRef(() => PreflightComment.main),/*#__PURE__*/ l.typedRef(() => PreflightPlusOne.main)]);
 
 export { main };
 

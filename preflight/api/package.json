@@ -1,0 +1,22 @@
+{
+  "name": "preflight-api",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "test": "tsx test/server.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@atproto/identity": "^0.5.28",
+    "@atproto/xrpc-server": "^0.13.20",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@atproto/crypto": "^0.5.9",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module"
+}

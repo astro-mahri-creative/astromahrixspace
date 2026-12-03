@@ -9,7 +9,8 @@
       "description": "A private listening room for works in progress. Only members cleared through the airlock can listen and leave timestamped comments.",
       "collections": [
         "space.astromahri.preflight.track",
-        "space.astromahri.preflight.comment"
+        "space.astromahri.preflight.comment",
+        "space.astromahri.preflight.plusOne"
       ]
     }
   }

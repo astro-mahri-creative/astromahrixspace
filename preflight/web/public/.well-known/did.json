@@ -1,0 +1,11 @@
+{
+  "@context": ["https://www.w3.org/ns/did/v1"],
+  "id": "did:web:preflight.astromahri.space",
+  "service": [
+    {
+      "id": "#preflight",
+      "type": "PreflightRequestService",
+      "serviceEndpoint": "https://preflight.astromahri.space"
+    }
+  ]
+}

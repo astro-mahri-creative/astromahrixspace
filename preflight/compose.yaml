@@ -5,3 +5,20 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8081:80"
+    depends_on:
+      - api
+
+  # Receives clearance requests and serves them to the Cockpit.
+  api:
+    build: ./api
+    container_name: preflight-api
+    restart: unless-stopped
+    environment:
+      SERVICE_DID: did:web:preflight.astromahri.space
+      PILOT_DID: did:plc:6h46hthwzaaxw72s6zhpm6xw
+      DATA_FILE: /data/requests.json
+    volumes:
+      - preflight-requests:/data
+
+volumes:
+  preflight-requests:

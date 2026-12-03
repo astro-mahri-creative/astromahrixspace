@@ -1,0 +1,29 @@
+{
+  "lexicon": 1,
+  "id": "space.astromahri.preflight.plusOne",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A +1 in support of a track or a comment in Preflight. Stored in the supporter's own repo, inside the space.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["subject", "createdAt"],
+        "properties": {
+          "subject": { "type": "ref", "ref": "#subject" },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "description": "The record being supported, identified by whose repo it is in, its collection, and its record key.",
+      "required": ["repo", "collection", "rkey"],
+      "properties": {
+        "repo": { "type": "string", "format": "did" },
+        "collection": { "type": "string", "format": "nsid" },
+        "rkey": { "type": "string", "maxLength": 64 }
+      }
+    }
+  }
+}

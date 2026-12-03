@@ -7,10 +7,42 @@ import {
   PILOT_HANDLE,
   PILOT_SCOPE,
 } from './config.js'
-import { Preflight, handleFor, pilotDid, type Comment, type Track } from './preflight.js'
+import {
+  Preflight,
+  comment,
+  handleFor,
+  listRequests,
+  pilotDid,
+  requestClearance,
+  resolveRequest,
+  subjectKey,
+  track,
+  type ClearanceRequest,
+  type Comment,
+  type PlusOne,
+  type Subject,
+  type Track,
+} from './preflight.js'
 
 const app = document.getElementById('app')!
 let commentTimer: ReturnType<typeof setInterval> | undefined
+let requestTimer: ReturnType<typeof setInterval> | undefined
+
+const TRACK_NSID = track.$type
+const COMMENT_NSID = comment.$type
+
+// A +1 button for a track or comment. Counts are filled in after activity loads.
+function plusButton(subject: Subject): string {
+  return `<button class="plus" data-plus data-repo="${esc(subject.repo)}" data-collection="${esc(subject.collection)}" data-rkey="${esc(subject.rkey)}" aria-pressed="false" title="+1 to support this">☝🏽 <span class="count">0</span></button>`
+}
+
+function subjectFrom(button: HTMLElement): Subject {
+  return {
+    repo: button.dataset.repo!,
+    collection: button.dataset.collection!,
+    rkey: button.dataset.rkey!,
+  }
+}
 
 function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) =>
@@ -125,6 +157,7 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
           ${t.notes ? `<div class="track-notes">${esc(t.notes)}</div>` : ''}
           <div class="actions">
             <button class="small" data-play="${esc(t.audioCid)}" data-type="${esc(t.audioType)}">Load and play</button>
+            ${plusButton({ repo: preflight.pilot, collection: TRACK_NSID, rkey: t.rkey })}
             ${isPilot ? `<button class="ghost small" data-delete="${esc(t.rkey)}">Delete</button>` : ''}
           </div>
           <div class="player" hidden>
@@ -221,6 +254,7 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
   // ---------- Comments ----------
 
   let comments: Comment[] = []
+  let plusOnes: PlusOne[] = []
   let known = new Set<string>()
   let firstLoad = true
   const handles = new Map<string, string>()
@@ -277,7 +311,10 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
               ${c.trackVersion ? `<span class="comment-version">on ${esc(c.trackVersion)}</span>` : ''}
               <div>${esc(c.text)}</div>
             </div>
-            ${canDelete ? `<button class="ghost small" data-delete-comment="${esc(c.rkey)}">Delete</button>` : ''}
+            <div class="comment-actions">
+              ${plusButton({ repo: c.author, collection: COMMENT_NSID, rkey: c.rkey })}
+              ${canDelete ? `<button class="ghost small" data-delete-comment="${esc(c.rkey)}">Delete</button>` : ''}
+            </div>
           </div>`
       }),
     )
@@ -302,7 +339,9 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
 
   async function refreshComments() {
     try {
-      comments = await preflight.comments()
+      const activity = await preflight.activity()
+      comments = activity.comments
+      plusOnes = activity.plusOnes
     } catch (err) {
       console.error('Could not load comments', err)
       return
@@ -310,8 +349,46 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
     const articles = [...container.querySelectorAll<HTMLElement>('article.track')]
     await Promise.all(articles.map((a) => renderCommentList(a)))
     articles.forEach((a) => drawMarkers(a))
+    updatePlusButtons()
     known = new Set(comments.map((c) => `${c.author}/${c.rkey}`))
     firstLoad = false
+  }
+
+  // ---------- +1 ----------
+
+  function plusState(subject: Subject) {
+    const key = subjectKey(subject)
+    const matching = plusOnes.filter((p) => subjectKey(p.subject) === key)
+    return { count: matching.length, mine: matching.find((p) => p.author === preflight.viewer) }
+  }
+
+  function updatePlusButtons() {
+    container.querySelectorAll<HTMLButtonElement>('button[data-plus]').forEach((button) => {
+      const { count, mine } = plusState(subjectFrom(button))
+      button.querySelector('.count')!.textContent = String(count)
+      button.classList.toggle('on', Boolean(mine))
+      button.setAttribute('aria-pressed', mine ? 'true' : 'false')
+    })
+  }
+
+  if (!container.dataset.plusWired) {
+    container.dataset.plusWired = 'true'
+    container.addEventListener('click', async (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-plus]')
+      if (!button || button.disabled) return
+      const subject = subjectFrom(button)
+      const { mine } = plusState(subject)
+      button.disabled = true
+      try {
+        if (mine) await preflight.removePlusOne(mine.rkey)
+        else await preflight.addPlusOne(subject)
+        await refreshComments()
+      } catch (err) {
+        alert(errorText(err))
+      } finally {
+        button.disabled = false
+      }
+    })
   }
 
   refreshComments()
@@ -507,6 +584,11 @@ function renderPilot(preflight: Preflight, handle: string) {
       <div id="tracks"></div>
     </section>
     <section class="card">
+      <h2><span class="spark">✦</span> Clearance Requests <span id="req-count" class="badge" hidden></span></h2>
+      <p class="muted">People who reached Preflight before being cleared. Each request is signed by the requester's own host, so the handle is real.</p>
+      <div id="requests" class="members"></div>
+    </section>
+    <section class="card">
       <h2><span class="spark">✦</span> The Airlock</h2>
       <p class="muted">Clear someone by their handle. Cycling them out removes their access immediately.</p>
       <label for="airlock-handle">Handle</label>
@@ -520,6 +602,94 @@ function renderPilot(preflight: Preflight, handle: string) {
   renderTracks(preflight, tracks, true)
   wireUpload(preflight, () => renderTracks(preflight, tracks, true))
   wireAirlock(preflight)
+  wireRequests(preflight)
+}
+
+function timeAgo(iso: string): string {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} hr ago`
+  return new Date(iso).toLocaleDateString()
+}
+
+function wireRequests(preflight: Preflight) {
+  const container = document.getElementById('requests')!
+  const count = document.getElementById('req-count')!
+  const members = document.getElementById('members')!
+
+  async function refresh() {
+    let pending: ClearanceRequest[]
+    let memberDids = new Set<string>()
+    try {
+      pending = await listRequests(preflight.client)
+      memberDids = new Set((await preflight.members()).map((m) => m.did))
+    } catch (err) {
+      container.innerHTML = `<p class="status bad">Could not load requests: ${esc(errorText(err))}</p>`
+      return
+    }
+    // Anyone already cleared some other way does not need to show up here.
+    pending = pending.filter((r) => !memberDids.has(r.did))
+    count.hidden = pending.length === 0
+    count.textContent = String(pending.length)
+    if (pending.length === 0) {
+      container.innerHTML = '<p class="muted">No pending requests.</p>'
+      return
+    }
+    const rows = await Promise.all(
+      pending.map(async (r) => {
+        const handle = await handleFor(r.did)
+        return `
+          <div class="request">
+            <div class="request-head">
+              <span class="comment-author">@${esc(handle)}</span>
+              <span class="muted">${esc(timeAgo(r.createdAt))}</span>
+            </div>
+            ${r.message ? `<div class="request-message">${esc(r.message)}</div>` : '<div class="muted">No message.</div>'}
+            <div class="actions">
+              <button class="small" data-approve="${esc(r.did)}" data-handle="${esc(handle)}">Clear for Preflight</button>
+              <button class="ghost small" data-dismiss="${esc(r.did)}">Dismiss</button>
+            </div>
+          </div>`
+      }),
+    )
+    container.innerHTML = rows.join('')
+
+    container.querySelectorAll<HTMLButtonElement>('button[data-approve]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        b.disabled = true
+        try {
+          await preflight.clear(b.dataset.approve!)
+          await resolveRequest(preflight.client, b.dataset.approve!, 'approve')
+          await Promise.all([refresh(), renderMembers(preflight, members)])
+        } catch (err) {
+          b.disabled = false
+          alert(errorText(err))
+        }
+      }),
+    )
+    container.querySelectorAll<HTMLButtonElement>('button[data-dismiss]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (!confirm('Dismiss this request? They can send a new one later.')) return
+        b.disabled = true
+        try {
+          await resolveRequest(preflight.client, b.dataset.dismiss!, 'dismiss')
+          await refresh()
+        } catch (err) {
+          b.disabled = false
+          alert(errorText(err))
+        }
+      }),
+    )
+  }
+
+  container.innerHTML = '<p class="muted">Checking for requests…</p>'
+  refresh()
+  if (requestTimer) clearInterval(requestTimer)
+  requestTimer = setInterval(() => {
+    if (container.isConnected) refresh()
+  }, 30000)
 }
 
 // ---------- Listener view ----------
@@ -550,9 +720,36 @@ async function renderListener(preflight: Preflight, handle: string) {
   }
 
   tracks.innerHTML = `
-    <p>You're signed in, but Preflight couldn't open the room for you yet.</p>
-    <p class="muted">If you were just cleared, sign out and sign back in. Otherwise, ask Astro to clear you through the airlock.</p>
-    <p class="muted" style="margin-top:12px">Details: <code>${esc(errorText(accessError))}</code></p>`
+    <p>You're signed in, but you haven't been cleared through the airlock yet.</p>
+    <p class="muted">Request clearance below and it goes straight to the Cockpit. If you were just cleared, sign out and sign back in.</p>
+    <label for="req-message">Message for Astro (optional)</label>
+    <textarea id="req-message" maxlength="500" placeholder="Who you are, how you know Astro, what you're curious about…"></textarea>
+    <div class="actions"><button id="req-send">Request clearance</button></div>
+    <div id="req-status" class="status"></div>
+    <details class="muted" style="margin-top:14px"><summary>Technical details</summary><code>${esc(errorText(accessError))}</code></details>`
+
+  const button = document.getElementById('req-send') as HTMLButtonElement
+  const status = document.getElementById('req-status')
+  button.addEventListener('click', async () => {
+    const message = (document.getElementById('req-message') as HTMLTextAreaElement).value.trim()
+    button.disabled = true
+    setStatus(status, 'Sending your request to the Cockpit…')
+    try {
+      const result = await requestClearance(preflight.client, message)
+      setStatus(
+        status,
+        result.alreadyPending
+          ? 'Your request was already in the queue. Your message has been updated.'
+          : 'Request sent. Once you are cleared, sign out and sign back in to enter.',
+        'ok',
+      )
+      button.textContent = 'Update request'
+    } catch (err) {
+      setStatus(status, errorText(err), 'bad')
+    } finally {
+      button.disabled = false
+    }
+  })
 }
 
 // ---------- Start ----------
