@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "Private Spaces listening room with timestamped comments",
   "scripts": {
-    "build": "lex build",
+    "dev": "vite",
+    "build": "vite build",
+    "build:lexicons": "lex build",
     "typecheck": "tsc",
     "add-track": "tsx src/add-track.ts",
     "list": "tsx src/list.ts",
@@ -16,7 +18,12 @@
     "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@atproto/oauth-client-browser": "^0.5.20"
+  },
+  "type": "module"
 }

@@ -1,0 +1,12 @@
+{
+  "client_id": "https://preflight.astromahri.space/oauth-client-metadata.json",
+  "client_name": "Preflight",
+  "client_uri": "https://preflight.astromahri.space",
+  "redirect_uris": ["https://preflight.astromahri.space/"],
+  "scope": "atproto blob:audio/* blob:image/* space:space.astromahri.preflight?authority=self&manage=create&manage=update&collection=space.astromahri.preflight.track&collection=space.astromahri.preflight.comment space:space.astromahri.preflight?authority=*&collection=space.astromahri.preflight.comment",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "application_type": "web",
+  "dpop_bound_access_tokens": true
+}

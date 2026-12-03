@@ -39,3 +39,22 @@ Run these from the `preflight` folder on a computer with Node.js 22 or newer.
 | `npm run airlock -- list` | Shows who is cleared |
 
 After editing anything in `lexicons/`, run `npm run build` to regenerate `src/lexicons/`.
+
+## Web App
+
+The app at preflight.astromahri.space signs people in with AT Protocol OAuth. No passwords are stored anywhere.
+
+- **Pilot's View:** when I sign in as `astromahri.space`, I get the upload form (audio, title, version, notes, cover art), the track list with playback, and the airlock (clear or cycle out by handle).
+- **Listener view:** anyone else who signs in sees the tracks if they've been cleared, or a waiting message if not. Timestamped comments come next.
+- Only tracks in my own repo count as tracks, even though members can write to the space.
+- Permissions requested at sign-in are listed in `web/src/config.ts` and must match `web/public/oauth-client-metadata.json`.
+
+## Deploying on astroport
+
+```
+cd ~/astromahrixspace && git pull
+cd preflight
+sudo docker compose up -d --build
+```
+
+It serves on `127.0.0.1:8081`. The Cloudflare Tunnel publishes `preflight.astromahri.space` to `http://127.0.0.1:8081`.
