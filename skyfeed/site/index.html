@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro Mahri // Space</title>
+<meta name="description" content="Astro Mahri's personal corner of the AT Protocol, served from astroport.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --razzmatazz: #C5077F;
+    --byzantium: #7C3C68;
+    --hunyadi: #F0B856;
+    --dark-grape: #51294B;
+    --sky-magenta: #CB67A1;
+    --raisin: #312E37;
+    --timberwolf: #D7D7D7;
+    --void: #17151b;
+    --card: rgba(49, 46, 55, 0.72);
+    --line: rgba(203, 103, 161, 0.28);
+    --online: #5ee2a0;
+    --offline: #ff5c7a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--void); }
+  body {
+    min-height: 100vh;
+    color: var(--timberwolf);
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    line-height: 1.55;
+    background:
+      radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 72% 9%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 38% 64%, var(--hunyadi) 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 42%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 22% 83%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 61% 31%, var(--sky-magenta) 50%, transparent 51%),
+      radial-gradient(1px 1px at 93% 77%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 5% 52%, #fff 50%, transparent 51%),
+      radial-gradient(ellipse at 80% -10%, rgba(197, 7, 127, 0.35), transparent 55%),
+      radial-gradient(ellipse at -10% 110%, rgba(124, 60, 104, 0.45), transparent 55%),
+      var(--void);
+    background-attachment: fixed;
+  }
+  a { color: var(--sky-magenta); }
+  a:hover { color: var(--hunyadi); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+
+  header { text-align: center; margin-bottom: 36px; }
+  .eyebrow {
+    font-size: 0.8rem; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--hunyadi);
+  }
+  h1 {
+    font-family: "Audiowide", sans-serif;
+    font-weight: 400;
+    font-size: clamp(2.6rem, 9vw, 4.6rem);
+    line-height: 1.05;
+    margin: 10px 0 8px;
+    background: linear-gradient(100deg, var(--razzmatazz), var(--sky-magenta), var(--hunyadi), var(--sky-magenta), var(--razzmatazz));
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    animation: holo 9s ease-in-out infinite;
+  }
+  @keyframes holo { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .tagline { font-size: 1rem; color: var(--timberwolf); opacity: 0.85; }
+  .handle {
+    display: inline-block; margin-top: 14px; padding: 6px 14px;
+    border: 1px solid var(--line); border-radius: 999px;
+    font-size: 0.9rem; color: var(--sky-magenta); text-decoration: none;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .status { margin-bottom: 28px; position: relative; overflow: hidden; }
+  .status::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--razzmatazz), var(--hunyadi), var(--sky-magenta));
+  }
+  .status-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--hunyadi); box-shadow: 0 0 0 0 rgba(240, 184, 86, 0.7);
+  }
+  .dot.online { background: var(--online); animation: pulse 2s infinite; }
+  .dot.offline { background: var(--offline); }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(94, 226, 160, 0.6); }
+    70% { box-shadow: 0 0 0 10px rgba(94, 226, 160, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(94, 226, 160, 0); }
+  }
+  .status-title { font-family: "Audiowide", sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; }
+  .status-copy { margin-top: 10px; font-size: 0.98rem; }
+  .facts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px; margin-top: 16px;
+  }
+  .fact { background: rgba(23, 21, 27, 0.6); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  .fact-label { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hunyadi); }
+  .fact-value { font-size: 0.9rem; overflow-wrap: anywhere; }
+
+  h2 {
+    font-family: "Audiowide", sans-serif; font-weight: 400;
+    font-size: 1.25rem; letter-spacing: 0.05em; margin: 0 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .spark { color: var(--hunyadi); }
+
+  .feed { display: grid; gap: 14px; margin-bottom: 36px; }
+  .post-meta { font-size: 0.8rem; color: var(--sky-magenta); margin-bottom: 8px; }
+  .post-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.02rem; }
+  .post-images { display: grid; gap: 8px; margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .post-images img { width: 100%; border-radius: 12px; display: block; background: var(--raisin); }
+  .post-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 0.85rem; }
+  .post-actions a { text-decoration: none; border-bottom: 1px dashed currentColor; }
+  .post.fresh { animation: arrive 1.2s ease-out; }
+  @keyframes arrive {
+    from { box-shadow: 0 0 0 2px var(--hunyadi), 0 0 30px rgba(240, 184, 86, 0.5); }
+    to { box-shadow: 0 0 0 0 transparent; }
+  }
+  .empty { text-align: center; opacity: 0.85; }
+
+  .join p { margin-bottom: 12px; }
+  .join-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .btn {
+    display: inline-block; padding: 10px 16px; border-radius: 999px;
+    text-decoration: none; font-weight: 700; font-size: 0.92rem;
+  }
+  .btn-primary { background: var(--razzmatazz); color: #fff; }
+  .btn-primary:hover { background: var(--sky-magenta); color: #fff; }
+  .btn-ghost { border: 1px solid var(--line); color: var(--timberwolf); }
+
+  footer { margin-top: 40px; text-align: center; font-size: 0.85rem; opacity: 0.8; }
+
+  @media (prefers-reduced-motion: reduce) {
+    h1, .dot.online, .post.fresh { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Transmission Hub</div>
+    <h1>ASTRO MAHRI</h1>
+    <p class="tagline">Music Artist // Intergalactic Chaos Technician</p>
+    <a class="handle" href="https://bsky.app/profile/astromahri.space" target="_blank" rel="noopener">@astromahri.space</a>
+  </header>
+
+  <section class="card status" aria-live="polite">
+    <div class="status-head">
+      <span class="dot" id="dot"></span>
+      <span class="status-title" id="status-title">Contacting astroport…</span>
+    </div>
+    <p class="status-copy">
+      Everything on this page is read directly from <strong>astroport</strong>, a Raspberry Pi I own.
+      My posts, my identity, and my data live on that box, not on a platform's servers.
+    </p>
+    <div class="facts">
+      <div class="fact"><div class="fact-label">Server</div><div class="fact-value">pds.astromahri.space</div></div>
+      <div class="fact"><div class="fact-label">Software</div><div class="fact-value" id="version">checking</div></div>
+      <div class="fact"><div class="fact-label">Identity</div><div class="fact-value" id="did">checking</div></div>
+      <div class="fact"><div class="fact-label">Last check</div><div class="fact-value" id="checked">checking</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="spark">✦</span> Latest Transmissions</h2>
+    <div class="feed" id="feed">
+      <div class="card empty">Loading transmissions…</div>
+    </div>
+  </section>
+
+  <section class="card join">
+    <h2><span class="spark">✦</span> Talk Back With Your Own Handle</h2>
+    <p>
+      You don't need an account on my server to reply. Pick a host you trust, make a handle there,
+      and reply to any post above. Your words stay with your host, and you can take your identity with you if you ever leave.
+    </p>
+    <div class="join-links">
+      <a class="btn btn-primary" href="https://blacksky.community" target="_blank" rel="noopener">Join on Blacksky</a>
+      <a class="btn btn-ghost" href="https://bsky.app" target="_blank" rel="noopener">Join on Bluesky</a>
+    </div>
+  </section>
+
+  <footer>
+    Music, shows, and merch live at <a href="https://astromahri.com">astromahri.com</a>.
+  </footer>
+
+</div>
+
+<script>
+  const PDS = "https://pds.astromahri.space";
+  const HANDLE = "astromahri.space";
+  const REFRESH_MS = 20000;
+
+  let did = null;
+  let knownUris = new Set();
+  let firstLoad = true;
+
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function linkify(text) {
+    const safe = escapeHtml(text);
+    return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  }
+
+  function shortDid(value) {
+    return value.length > 24 ? value.slice(0, 16) + "…" + value.slice(-6) : value;
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  async function getJSON(path) {
+    const res = await fetch(PDS + path, { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status + " " + path);
+    return res.json();
+  }
+
+  function setStatus(online, message) {
+    $("dot").className = "dot " + (online ? "online" : "offline");
+    $("status-title").textContent = message;
+    $("checked").textContent = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  }
+
+  async function checkServer() {
+    try {
+      const health = await getJSON("/xrpc/_health");
+      $("version").textContent = health.version ? "Bluesky PDS " + health.version : "Bluesky PDS";
+      if (!did) {
+        const repo = await getJSON("/xrpc/com.atproto.repo.describeRepo?repo=" + encodeURIComponent(HANDLE));
+        did = repo.did;
+        $("did").textContent = shortDid(did);
+        $("did").title = did;
+      }
+      setStatus(true, "astroport is online and transmitting");
+      return true;
+    } catch (err) {
+      setStatus(false, "astroport is offline right now");
+      return false;
+    }
+  }
+
+  function imageUrls(embed) {
+    if (!embed) return [];
+    let images = [];
+    if (embed.$type === "app.bsky.embed.images") images = embed.images || [];
+    if (embed.$type === "app.bsky.embed.recordWithMedia" && embed.media && embed.media.images) images = embed.media.images;
+    return images
+      .map((img) => {
+        const cid = img.image && img.image.ref && img.image.ref.$link;
+        if (!cid || !did) return null;
+        return {
+          src: PDS + "/xrpc/com.atproto.sync.getBlob?did=" + encodeURIComponent(did) + "&cid=" + encodeURIComponent(cid),
+          alt: img.alt || ""
+        };
+      })
+      .filter(Boolean);
+  }
+
+  function renderPost(rec) {
+    const value = rec.value || {};
+    const rkey = rec.uri.split("/").pop();
+    const imgs = imageUrls(value.embed)
+      .map((i) => '<img loading="lazy" src="' + i.src + '" alt="' + escapeHtml(i.alt) + '">')
+      .join("");
+    const isNew = !firstLoad && !knownUris.has(rec.uri);
+    return (
+      '<article class="card post' + (isNew ? " fresh" : "") + '">' +
+        '<div class="post-meta">' + formatDate(value.createdAt) + "</div>" +
+        (value.text ? '<div class="post-text">' + linkify(value.text) + "</div>" : "") +
+        (imgs ? '<div class="post-images">' + imgs + "</div>" : "") +
+        '<div class="post-actions">' +
+          '<a href="https://blacksky.community/profile/' + HANDLE + "/post/" + rkey + '" target="_blank" rel="noopener">Reply on Blacksky</a>' +
+          '<a href="https://bsky.app/profile/' + HANDLE + "/post/" + rkey + '" target="_blank" rel="noopener">Reply on Bluesky</a>' +
+        "</div>" +
+      "</article>"
+    );
+  }
+
+  async function loadPosts() {
+    try {
+      const data = await getJSON(
+        "/xrpc/com.atproto.repo.listRecords?repo=" + encodeURIComponent(HANDLE) +
+        "&collection=app.bsky.feed.post&limit=30"
+      );
+      const posts = (data.records || [])
+        .filter((r) => r.value && !r.value.reply)
+        .sort((a, b) => new Date(b.value.createdAt) - new Date(a.value.createdAt));
+
+      if (posts.length === 0) {
+        $("feed").innerHTML = '<div class="card empty">Nothing transmitted yet. First signal incoming.</div>';
+      } else {
+        $("feed").innerHTML = posts.map(renderPost).join("");
+      }
+      knownUris = new Set(posts.map((p) => p.uri));
+      firstLoad = false;
+    } catch (err) {
+      if (firstLoad) {
+        $("feed").innerHTML = '<div class="card empty">Transmissions are unavailable while astroport is offline.</div>';
+      }
+    }
+  }
+
+  async function tick() {
+    const online = await checkServer();
+    if (online) await loadPosts();
+  }
+
+  tick();
+  setInterval(tick, REFRESH_MS);
+</script>
+</body>
+</html>

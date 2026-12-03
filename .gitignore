@@ -1,53 +1,18 @@
-node_modules/ndist/n.DS_Store
-node_modules
-
-# Local Netlify folder
-.netlify
-
-# Build outputs
-frontend/build/
-dist/
-.tsbuild/
-
-# Temporary compiled artifacts
-frontend/src/compiled/
-frontend/src/**/*.compiled.*
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Editor folders
-.vscode/
-.idea/
-
-# Coverage / test artifacts
-coverage/
-
-# Env files (do not commit secrets)
+# Secrets
 .env
 .env.*
+!.env.example
 
-# Netlify build cache
-.netlify/state.json
+# Dependencies and builds
+node_modules/
+dist/
+build/
 
-# Lock backup files
-package-lock.json.*
-yarn.lock.*
-pnpm-lock.yaml.*
+# Logs and backups
+*.log
+*.tar.gz
 
-# Claude Code worktrees and session artifacts
-.claude/worktrees/
-
-# Local instructions (session-specific, not committed)
-instructions/
-
-# User uploads (local dev only)
-uploads/
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
