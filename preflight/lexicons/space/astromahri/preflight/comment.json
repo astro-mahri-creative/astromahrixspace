@@ -1,0 +1,34 @@
+{
+  "lexicon": 1,
+  "id": "space.astromahri.preflight.comment",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A comment pinned to a moment in a Preflight track. Stored in the commenter's own repo, inside the space.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["track", "positionMs", "text", "createdAt"],
+        "properties": {
+          "track": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Record key of the track in the space authority's repo."
+          },
+          "trackVersion": {
+            "type": "string",
+            "maxLength": 320,
+            "description": "The track version the comment was made on, so feedback stays tied to the right mix."
+          },
+          "positionMs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Where in the track the comment is pinned, in milliseconds."
+          },
+          "text": { "type": "string", "maxLength": 3000, "maxGraphemes": 300 },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

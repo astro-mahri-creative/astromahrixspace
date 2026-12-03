@@ -1,0 +1,37 @@
+{
+  "lexicon": 1,
+  "id": "space.astromahri.preflight.track",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A work-in-progress track shared in Preflight. Written only by the space authority.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["title", "audio", "createdAt"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
+          "version": {
+            "type": "string",
+            "maxLength": 320,
+            "maxGraphemes": 32,
+            "description": "Which mix or draft this is, such as 'mix 3' or 'rough vocals'."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 3000,
+            "maxGraphemes": 300,
+            "description": "What I want feedback on."
+          },
+          "audio": {
+            "type": "blob",
+            "accept": ["audio/*"],
+            "maxSize": 100000000
+          },
+          "durationMs": { "type": "integer", "minimum": 0 },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Unreleased music never goes in the repo
+audio/
+*.mp3
+*.m4a
+*.wav
+*.flac
+*.aac
+*.ogg
