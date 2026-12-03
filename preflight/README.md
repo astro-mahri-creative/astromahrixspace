@@ -44,7 +44,7 @@ After editing anything in `lexicons/`, run `npm run build` to regenerate `src/le
 
 The app at preflight.astromahri.space signs people in with AT Protocol OAuth. No passwords are stored anywhere.
 
-- **Pilot's View:** when I sign in as `astromahri.space`, I get the upload form (audio, title, version, notes, cover art), the track list with playback, and the airlock (clear or cycle out by handle).
+- **Cockpit:** when I sign in as `astromahri.space`, I get the upload form (audio, title, version, notes, cover art), the track list with playback, and the airlock (clear or cycle out by handle).
 - **Listener view:** anyone else who signs in sees the tracks if they've been cleared, or a waiting message if not. Timestamped comments come next.
 - Only tracks in my own repo count as tracks, even though members can write to the space.
 - Permissions requested at sign-in are listed in `web/src/config.ts` and must match `web/public/oauth-client-metadata.json`.

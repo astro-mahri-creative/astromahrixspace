@@ -90,7 +90,7 @@ function sessionBar(handle: string, isPilot: boolean): string {
   return `
     <section class="card bar">
       <div>
-        <span class="badge">${isPilot ? "Pilot's View" : 'Cleared listener'}</span>
+        <span class="badge">${isPilot ? 'Cockpit' : 'Cleared listener'}</span>
         <span class="muted">&nbsp; @${esc(handle)}</span>
       </div>
       <button id="signout" class="ghost small">Sign out</button>
@@ -177,7 +177,7 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
   })
 }
 
-// ---------- Pilot's View ----------
+// ---------- Cockpit (the pilot's view) ----------
 
 function wireUpload(preflight: Preflight, onDone: () => void) {
   const coverInput = document.getElementById('up-cover') as HTMLInputElement
