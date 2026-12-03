@@ -28,6 +28,12 @@
             "accept": ["audio/*"],
             "maxSize": 100000000
           },
+          "artwork": {
+            "type": "blob",
+            "accept": ["image/png", "image/jpeg", "image/webp"],
+            "maxSize": 5000000,
+            "description": "Cover art for this track or draft."
+          },
           "durationMs": { "type": "integer", "minimum": 0 },
           "createdAt": { "type": "string", "format": "datetime" }
         }

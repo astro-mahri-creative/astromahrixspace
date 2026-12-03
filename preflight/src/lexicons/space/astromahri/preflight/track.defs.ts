@@ -21,12 +21,17 @@ type Main = { $type: "space.astromahri.preflight.track";"title":string;
   /**
    * What I want feedback on.
    */
-  "notes"?:string;"audio":l.BlobRef;"durationMs"?:number;"createdAt":l.DatetimeString };
+  "notes"?:string;"audio":l.BlobRef;
+
+  /**
+   * Cover art for this track or draft.
+   */
+  "artwork"?:l.BlobRef;"durationMs"?:number;"createdAt":l.DatetimeString };
 
 export type { Main };
 
 /** A work-in-progress track shared in Preflight. Written only by the space authority. */
-const main = /*#__PURE__*/ l.record<"tid", Main>("tid", $nsid, /*#__PURE__*/ l.object({"title":/*#__PURE__*/ l.string({"maxLength":640,"maxGraphemes":64}),"version":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":320,"maxGraphemes":32})),"notes":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":3000,"maxGraphemes":300})),"audio":/*#__PURE__*/ l.blob({"accept":["audio/*"],"maxSize":100000000}),"durationMs":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.integer({"minimum":0})),"createdAt":/*#__PURE__*/ l.string({"format":"datetime"})}));
+const main = /*#__PURE__*/ l.record<"tid", Main>("tid", $nsid, /*#__PURE__*/ l.object({"title":/*#__PURE__*/ l.string({"maxLength":640,"maxGraphemes":64}),"version":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":320,"maxGraphemes":32})),"notes":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":3000,"maxGraphemes":300})),"audio":/*#__PURE__*/ l.blob({"accept":["audio/*"],"maxSize":100000000}),"artwork":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.blob({"accept":["image/png","image/jpeg","image/webp"],"maxSize":5000000})),"durationMs":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.integer({"minimum":0})),"createdAt":/*#__PURE__*/ l.string({"format":"datetime"})}));
 
 export { main };
 
