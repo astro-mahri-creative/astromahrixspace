@@ -13,6 +13,17 @@ import { HANDLE_RESOLVER, PILOT_HANDLE, PILOT_PDS } from './config.js'
 
 export const preflightType = lex.astromahri.preflight.main
 export const track = lex.astromahri.preflight.track
+export const comment = lex.astromahri.preflight.comment
+
+export type Comment = {
+  author: string
+  rkey: string
+  track: string
+  trackVersion?: string
+  positionMs: number
+  text: string
+  createdAt: string
+}
 
 type Did = `did:${string}:${string}`
 type Mime = `${string}/${string}`
@@ -149,6 +160,58 @@ export class Preflight {
         createdAt: currentDatetimeString(),
       }),
     )
+  }
+
+  // Gathers comments from every member's repo in the space. Each comment stays
+  // stored with whoever wrote it; this only reads them into one view.
+  async comments(): Promise<Comment[]> {
+    const found: Comment[] = []
+    for await (const item of this.space.allRecords()) {
+      if (!item.valid || item.collection !== comment.$type) continue
+      const value = item.record as {
+        track: string
+        trackVersion?: string
+        positionMs: number
+        text: string
+        createdAt: string
+      }
+      found.push({
+        author: item.repo,
+        rkey: item.rkey,
+        track: value.track,
+        trackVersion: value.trackVersion,
+        positionMs: value.positionMs,
+        text: value.text,
+        createdAt: value.createdAt,
+      })
+    }
+    return found.sort((a, b) => a.positionMs - b.positionMs)
+  }
+
+  // Writes a comment into the viewer's own repo, inside the space.
+  async addComment(input: {
+    track: string
+    trackVersion?: string
+    positionMs: number
+    text: string
+  }): Promise<void> {
+    await this.space.create(
+      comment.$build({
+        track: input.track,
+        ...(input.trackVersion ? { trackVersion: input.trackVersion } : {}),
+        positionMs: Math.max(0, Math.round(input.positionMs)),
+        text: input.text,
+        createdAt: currentDatetimeString(),
+      }),
+    )
+  }
+
+  async deleteComment(rkey: string): Promise<void> {
+    await this.space.delete(comment.$type, { rkey })
+  }
+
+  get viewer(): string {
+    return this.client.did as string
   }
 
   async deleteTrack(rkey: string): Promise<void> {

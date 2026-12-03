@@ -7,9 +7,10 @@ import {
   PILOT_HANDLE,
   PILOT_SCOPE,
 } from './config.js'
-import { Preflight, handleFor, pilotDid, type Track } from './preflight.js'
+import { Preflight, handleFor, pilotDid, type Comment, type Track } from './preflight.js'
 
 const app = document.getElementById('app')!
+let commentTimer: ReturnType<typeof setInterval> | undefined
 
 function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) =>
@@ -126,10 +127,198 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
             <button class="small" data-play="${esc(t.audioCid)}" data-type="${esc(t.audioType)}">Load and play</button>
             ${isPilot ? `<button class="ghost small" data-delete="${esc(t.rkey)}">Delete</button>` : ''}
           </div>
+          <div class="player" hidden>
+            <div class="timeline" data-duration="${t.durationMs ?? 0}"><div class="progress"></div></div>
+            <div class="comment-form">
+              <input type="text" maxlength="300" placeholder="Leave a note at this moment…">
+              <button class="small" data-pin>Pin at 0:00</button>
+            </div>
+          </div>
+          <div class="comments"></div>
         </div>
       </article>`,
     )
     .join('')}</div>`
+
+  const byRkey = new Map(tracks.map((t) => [t.rkey, t]))
+  const audioFor = new Map<string, HTMLAudioElement>()
+
+  // Loads a track's audio from the space the first time it is needed.
+  async function ensureAudio(article: HTMLElement): Promise<HTMLAudioElement> {
+    const rkey = article.dataset.rkey!
+    const existing = audioFor.get(rkey)
+    if (existing) return existing
+    const t = byRkey.get(rkey)!
+    const button = article.querySelector<HTMLButtonElement>('button[data-play]')
+    if (button) {
+      button.disabled = true
+      button.textContent = 'Loading…'
+    }
+    const url = await preflight.blobUrl(t.audioCid, t.audioType || 'audio/mpeg')
+    const audio = document.createElement('audio')
+    audio.controls = true
+    audio.src = url
+    const player = article.querySelector<HTMLElement>('.player')!
+    player.prepend(audio)
+    player.hidden = false
+    button?.remove()
+    audioFor.set(rkey, audio)
+
+    const timeline = player.querySelector<HTMLElement>('.timeline')!
+    const progress = timeline.querySelector<HTMLElement>('.progress')!
+    const pin = player.querySelector<HTMLButtonElement>('button[data-pin]')!
+    const durationMs = () =>
+      (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0) ||
+      Number(timeline.dataset.duration) ||
+      0
+
+    audio.addEventListener('loadedmetadata', () => {
+      timeline.dataset.duration = String(durationMs())
+      drawMarkers(article)
+    })
+    audio.addEventListener('timeupdate', () => {
+      const total = durationMs()
+      progress.style.width = total ? `${((audio.currentTime * 1000) / total) * 100}%` : '0%'
+      pin.textContent = `Pin at ${formatDuration(audio.currentTime * 1000) || '0:00'}`
+    })
+    timeline.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement
+      if (target.dataset.seek) return
+      const rect = timeline.getBoundingClientRect()
+      const total = durationMs()
+      if (total) audio.currentTime = (((e.clientX - rect.left) / rect.width) * total) / 1000
+    })
+
+    const input = player.querySelector<HTMLInputElement>('.comment-form input')!
+    const send = async () => {
+      const text = input.value.trim()
+      if (!text) return
+      pin.disabled = true
+      try {
+        await preflight.addComment({
+          track: rkey,
+          trackVersion: t.version,
+          positionMs: audio.currentTime * 1000,
+          text,
+        })
+        input.value = ''
+        await refreshComments()
+      } catch (err) {
+        alert(errorText(err))
+      } finally {
+        pin.disabled = false
+      }
+    }
+    pin.addEventListener('click', send)
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') send()
+    })
+
+    drawMarkers(article)
+    return audio
+  }
+
+  // ---------- Comments ----------
+
+  let comments: Comment[] = []
+  let known = new Set<string>()
+  let firstLoad = true
+  const handles = new Map<string, string>()
+
+  async function nameFor(did: string): Promise<string> {
+    if (!handles.has(did)) handles.set(did, await handleFor(did))
+    return handles.get(did)!
+  }
+
+  function drawMarkers(article: HTMLElement) {
+    const timeline = article.querySelector<HTMLElement>('.timeline')
+    if (!timeline) return
+    timeline.querySelectorAll('.marker').forEach((m) => m.remove())
+    const total = Number(timeline.dataset.duration) || 0
+    if (!total) return
+    for (const c of comments.filter((c) => c.track === article.dataset.rkey)) {
+      const marker = document.createElement('button')
+      marker.className = 'marker'
+      marker.dataset.seek = String(c.positionMs)
+      marker.title = `${formatDuration(c.positionMs) || '0:00'}  ${c.text}`
+      marker.style.left = `${Math.min(100, (c.positionMs / total) * 100)}%`
+      marker.addEventListener('click', () => seekTo(article, c.positionMs))
+      timeline.appendChild(marker)
+    }
+  }
+
+  async function seekTo(article: HTMLElement, positionMs: number) {
+    try {
+      const audio = await ensureAudio(article)
+      audio.currentTime = positionMs / 1000
+      audio.play().catch(() => {})
+    } catch (err) {
+      alert(errorText(err))
+    }
+  }
+
+  async function renderCommentList(article: HTMLElement) {
+    const list = article.querySelector<HTMLElement>('.comments')!
+    const mine = comments.filter((c) => c.track === article.dataset.rkey)
+    if (mine.length === 0) {
+      list.innerHTML = ''
+      return
+    }
+    const rows = await Promise.all(
+      mine.map(async (c) => {
+        const id = `${c.author}/${c.rkey}`
+        const fresh = !firstLoad && !known.has(id)
+        const canDelete = c.author === preflight.viewer
+        return `
+          <div class="comment${fresh ? ' fresh' : ''}">
+            <button class="stamp" data-seek="${c.positionMs}">${formatDuration(c.positionMs) || '0:00'}</button>
+            <div class="comment-body">
+              <span class="comment-author">@${esc(await nameFor(c.author))}</span>
+              ${c.trackVersion ? `<span class="comment-version">on ${esc(c.trackVersion)}</span>` : ''}
+              <div>${esc(c.text)}</div>
+            </div>
+            ${canDelete ? `<button class="ghost small" data-delete-comment="${esc(c.rkey)}">Delete</button>` : ''}
+          </div>`
+      }),
+    )
+    list.innerHTML = `<div class="comment-list">${rows.join('')}</div>`
+    list.querySelectorAll<HTMLButtonElement>('button.stamp').forEach((b) =>
+      b.addEventListener('click', () => seekTo(article, Number(b.dataset.seek))),
+    )
+    list.querySelectorAll<HTMLButtonElement>('button[data-delete-comment]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (!confirm('Delete your comment?')) return
+        b.disabled = true
+        try {
+          await preflight.deleteComment(b.dataset.deleteComment!)
+          await refreshComments()
+        } catch (err) {
+          b.disabled = false
+          alert(errorText(err))
+        }
+      }),
+    )
+  }
+
+  async function refreshComments() {
+    try {
+      comments = await preflight.comments()
+    } catch (err) {
+      console.error('Could not load comments', err)
+      return
+    }
+    const articles = [...container.querySelectorAll<HTMLElement>('article.track')]
+    await Promise.all(articles.map((a) => renderCommentList(a)))
+    articles.forEach((a) => drawMarkers(a))
+    known = new Set(comments.map((c) => `${c.author}/${c.rkey}`))
+    firstLoad = false
+  }
+
+  refreshComments()
+  if (commentTimer) clearInterval(commentTimer)
+  commentTimer = setInterval(() => {
+    if (container.isConnected) refreshComments()
+  }, 15000)
 
   // Cover art is fetched from the space with the viewer's own credential.
   container.querySelectorAll<HTMLImageElement>('img[data-cover]').forEach(async (img) => {
@@ -144,15 +333,9 @@ async function renderTracks(preflight: Preflight, container: HTMLElement, isPilo
 
   container.querySelectorAll<HTMLButtonElement>('button[data-play]').forEach((button) => {
     button.addEventListener('click', async () => {
-      button.disabled = true
-      button.textContent = 'Loading…'
+      const article = button.closest<HTMLElement>('article.track')!
       try {
-        const url = await preflight.blobUrl(button.dataset.play!, button.dataset.type || 'audio/mpeg')
-        const audio = document.createElement('audio')
-        audio.controls = true
-        audio.src = url
-        button.closest('.actions')!.after(audio)
-        button.remove()
+        const audio = await ensureAudio(article)
         audio.play().catch(() => {})
       } catch (err) {
         button.disabled = false
