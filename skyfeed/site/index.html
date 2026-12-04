@@ -168,7 +168,6 @@
     </p>
     <div class="facts">
       <div class="fact"><div class="fact-label">Server</div><div class="fact-value">pds.astromahri.space</div></div>
-      <div class="fact"><div class="fact-label">Software</div><div class="fact-value" id="version">checking</div></div>
       <div class="fact"><div class="fact-label">Identity</div><div class="fact-value" id="did">checking</div></div>
       <div class="fact"><div class="fact-label">Last check</div><div class="fact-value" id="checked">checking</div></div>
     </div>
@@ -243,8 +242,7 @@
 
   async function checkServer() {
     try {
-      const health = await getJSON("/xrpc/_health");
-      $("version").textContent = health.version ? "Bluesky PDS " + health.version : "Bluesky PDS";
+      await getJSON("/xrpc/_health");
       if (!did) {
         const repo = await getJSON("/xrpc/com.atproto.repo.describeRepo?repo=" + encodeURIComponent(HANDLE));
         did = repo.did;
