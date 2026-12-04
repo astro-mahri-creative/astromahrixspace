@@ -168,7 +168,6 @@
     </p>
     <div class="facts">
       <div class="fact"><div class="fact-label">Server</div><div class="fact-value">pds.astromahri.space</div></div>
-      <div class="fact"><div class="fact-label">Identity</div><div class="fact-value" id="did">checking</div></div>
       <div class="fact"><div class="fact-label">Last check</div><div class="fact-value" id="checked">checking</div></div>
     </div>
   </section>
@@ -218,10 +217,6 @@
     return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
   }
 
-  function shortDid(value) {
-    return value.length > 24 ? value.slice(0, 16) + "…" + value.slice(-6) : value;
-  }
-
   function formatDate(iso) {
     const d = new Date(iso);
     if (isNaN(d)) return "";
@@ -246,8 +241,6 @@
       if (!did) {
         const repo = await getJSON("/xrpc/com.atproto.repo.describeRepo?repo=" + encodeURIComponent(HANDLE));
         did = repo.did;
-        $("did").textContent = shortDid(did);
-        $("did").title = did;
       }
       setStatus(true, "astroport is online and transmitting");
       return true;
